@@ -21,6 +21,7 @@ class Item:
     url: str
     published: datetime | None = None
     summary: str = ""
+    body: str = ""
     source_tier: int = 2
 
 

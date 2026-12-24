@@ -3,37 +3,40 @@
   "items": [
     {
       "id": "1",
-      "title": "LangGraph: building stateful multi-agent applications",
-      "url": "https://langchain.dev/langgraph",
-      "summary": "LangGraph is presented as a way to build stateful multi-agent applications."
+      "title": "LangGraph: Agent Orchestration Framework for Reliable AI Agents",
+      "url": "https://www.langchain.com/langgraph",
+      "summary": "LangGraph is an agent runtime and low-level orchestration framework for building reliable AI agents.",
+      "body": "LangGraph is an agent runtime and low-level orchestration framework. It supports customizable agent workflows, including single-agent, multi-agent, and hierarchical control flows, with built-in memory and human-in-the-loop checks."
     },
     {
       "id": "2",
-      "title": "Anthropic: building effective agents",
-      "url": "https://www.anthropic.com/engineering/building-effective-agents",
-      "summary": "Anthropic published guidance on building effective agents."
+      "title": "Building effective agents",
+      "url": "https://www.anthropic.com/research/building-effective-agents",
+      "summary": "Anthropic distinguishes workflows from agents and recommends starting with the simplest solution.",
+      "body": "Anthropic distinguishes workflows, where LLMs and tools are orchestrated through predefined code paths, from agents, where LLMs dynamically direct their own processes and tool usage. The post recommends finding the simplest solution possible and adding agentic complexity only when needed."
     },
     {
       "id": "3",
-      "title": "OpenAI: practical guide to building agents",
-      "url": "https://openai.com/index/practical-guide-to-building-agents/",
-      "summary": "OpenAI published a practical guide to building agents."
+      "title": "A practical guide to building agents",
+      "url": "https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/",
+      "summary": "OpenAI's guide defines agents as systems that independently accomplish tasks, built from a model, tools, and instructions.",
+      "body": "OpenAI's practical guide defines agents as systems that independently accomplish tasks on a user's behalf. An agent consists of three core components: a model, tools, and instructions. The guide covers when to build an agent, tool types, and orchestration patterns."
     }
   ],
   "briefing": {
     "kind": "daily",
     "claims": [
       {
-        "text": "LangGraph is presented as a way to build stateful multi-agent applications.",
-        "citation_url": "https://langchain.dev/langgraph"
+        "text": "LangGraph is an agent runtime and low-level orchestration framework for building reliable AI agents.",
+        "citation_url": "https://www.langchain.com/langgraph"
       },
       {
-        "text": "Anthropic published guidance on building effective agents.",
-        "citation_url": "https://www.anthropic.com/engineering/building-effective-agents"
+        "text": "Anthropic distinguishes workflows from agents and recommends starting with the simplest solution.",
+        "citation_url": "https://www.anthropic.com/research/building-effective-agents"
       },
       {
-        "text": "OpenAI published a practical guide to building agents.",
-        "citation_url": "https://openai.com/index/practical-guide-to-building-agents/"
+        "text": "OpenAI's guide defines an agent as consisting of a model, tools, and instructions.",
+        "citation_url": "https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/"
       }
     ]
   }

@@ -39,6 +39,12 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("daily", "market-state", "evaluate"):
         p = sub.add_parser(name)
         p.add_argument("--dry-run", action="store_true")
+        if name == "evaluate":
+            p.add_argument(
+                "--report",
+                type=Path,
+                help="Write a per-statement evaluation report to this JSON path.",
+            )
     args = parser.parse_args(argv)
 
     if args.command == "daily":
@@ -57,7 +63,17 @@ def main(argv: list[str] | None = None) -> int:
             pipeline.load_sample_items(),
             dry_run=True,
         )
-        print(json.dumps(pipeline.run_evaluation(briefing, dry_run=args.dry_run), indent=2))
+        print(
+            json.dumps(
+                pipeline.run_evaluation(
+                    briefing,
+                    dry_run=args.dry_run,
+                    report_path=args.report,
+                    fetch_missing=not args.dry_run,
+                ),
+                indent=2,
+            )
+        )
     return 0
 
 

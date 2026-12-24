@@ -1,7 +1,13 @@
 import json
 from pathlib import Path
 
-from personal_research_agent.agents.evaluator import evaluate, groundedness, ragas_sample
+from personal_research_agent.agents.collector import cache_file_for
+from personal_research_agent.agents.evaluator import (
+    evaluate,
+    evaluate_with_report,
+    groundedness,
+    ragas_sample,
+)
 from personal_research_agent.models import Briefing, Claim
 from personal_research_agent.pipeline import (
     daily_briefing,
@@ -52,6 +58,23 @@ def test_uncited_claim_fails_offline_groundedness():
     assert scores["faithfulness_offline"] < 1.0
 
 
+def test_invented_claim_fails_and_report_lists_it_unsupported():
+    briefing = _golden_briefing()
+    invented = "A secret lab released AGI yesterday."
+    briefing.claims.append(Claim(text=invented, citation_url="https://example.com/invented"))
+    briefing.body = "\n".join(
+        f"- {claim.text} [{claim.citation_url}]" for claim in briefing.claims
+    )
+    result = evaluate_with_report(briefing, dry_run=True)
+    assert result["scores"]["faithfulness_offline"] < 1.0
+    assert "faithfulness" not in result["scores"]
+    match = [row for row in result["statements"] if row["statement"] == invented]
+    assert match
+    assert match[0]["supported"] is False
+    assert match[0]["reason"]
+    assert "source_text" in match[0]
+
+
 def test_ragas_sample_uses_golden_reference_and_collected_sources():
     briefing = _golden_briefing()
     sample = ragas_sample(briefing, reference=load_golden_reference())
@@ -59,7 +82,11 @@ def test_ragas_sample_uses_golden_reference_and_collected_sources():
     assert sample["reference"] == load_golden_reference()
     assert sample["retrieved_contexts"]
     for item in briefing.items:
-        assert any(item.url in context for context in sample["retrieved_contexts"])
+        matching = [context for context in sample["retrieved_contexts"] if item.url in context]
+        assert matching
+        assert item.body
+        assert item.body in matching[0]
+        assert matching[0] != item.title
     for claim in briefing.claims:
         assert claim.text in sample["response"]
 
@@ -105,3 +132,74 @@ def test_evaluate_without_api_key_stays_offline(monkeypatch):
     briefing = _golden_briefing()
     scores = evaluate(briefing, reference=load_golden_reference())
     assert scores == {"faithfulness_offline": 1.0}
+
+
+def test_ragas_report_lists_unsupported_invented_statement():
+    briefing = _golden_briefing()
+    invented = "A secret lab released AGI yesterday."
+    briefing.claims.append(Claim(text=invented, citation_url=briefing.items[0].url))
+    briefing.body = "\n".join(
+        f"- {claim.text} [{claim.citation_url}]" for claim in briefing.claims
+    )
+
+    def fake_ragas(sample: dict) -> dict:
+        pairs = zip(briefing.items, sample["retrieved_contexts"], strict=True)
+        assert all(item.body in context for item, context in pairs)
+        return {
+            "faithfulness": 0.75,
+            "context_precision": 1.0,
+            "context_recall": 1.0,
+            "statements": [
+                {
+                    "statement": invented,
+                    "supported": False,
+                    "reason": "The retrieved sources do not mention a secret lab or AGI.",
+                    "source_text": sample["retrieved_contexts"][0],
+                }
+            ],
+        }
+
+    result = evaluate_with_report(
+        briefing,
+        reference=load_golden_reference(),
+        run_ragas=fake_ragas,
+    )
+    assert result["scores"]["faithfulness_offline"] == 1.0
+    assert result["scores"]["faithfulness"] == 0.75
+    match = [row for row in result["statements"] if row["statement"] == invented]
+    assert match
+    assert match[0]["supported"] is False
+    assert "secret lab" in match[0]["reason"]
+    assert briefing.items[0].body in match[0]["source_text"]
+
+
+def test_ragas_sample_prefers_cached_article_text(tmp_path: Path):
+    briefing = _golden_briefing()
+    item = briefing.items[0]
+    cached = "Full cached article: LangGraph builds stateful multi-agent applications in production."
+    cache_file_for(item.url, tmp_path).write_text(
+        json.dumps({"url": item.url, "fetched_at": "2026-12-24T12:00:00+00:00", "body": cached}),
+        encoding="utf-8",
+    )
+    item.body = item.title
+    run_evaluation(briefing, dry_run=True, cache_dir=tmp_path)
+    sample = ragas_sample(briefing)
+    matching = [context for context in sample["retrieved_contexts"] if item.url in context]
+    assert matching
+    assert cached in matching[0]
+    assert matching[0] != item.title
+
+
+def test_evaluate_report_writes_statement_details(tmp_path: Path):
+    briefing = daily_briefing(load_sample_items(), dry_run=True)
+    report_path = tmp_path / "eval-report.json"
+    scores = run_evaluation(briefing, dry_run=True, report_path=report_path)
+    assert scores["faithfulness_offline"] == 1.0
+    payload = json.loads(report_path.read_text(encoding="utf-8"))
+    assert payload["faithfulness_offline"] == 1.0
+    assert "faithfulness" not in payload
+    assert payload["statements"]
+    for row in payload["statements"]:
+        assert set(row) >= {"statement", "supported", "reason", "source_text"}
+        assert row["supported"] is True
+        assert row["source_text"]

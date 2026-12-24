@@ -37,6 +37,7 @@ python -m personal_research_agent daily
 python -m personal_research_agent market-state
 python -m personal_research_agent evaluate
 python -m personal_research_agent evaluate --dry-run   # offline groundedness only
+python -m personal_research_agent evaluate --report out/eval-report.json
 ```
 
 No API key? The pipeline still runs in `--dry-run` mode with the

@@ -115,6 +115,20 @@ def cache_file_for(url: str, cache_dir: Path) -> Path:
     return cache_dir / f"{digest}.json"
 
 
+def read_cached_body(url: str, cache_dir: Path | None = None) -> str | None:
+    """Return a cached fetch body for url, even if the TTL has expired."""
+    directory = cache_dir or default_cache_dir()
+    path = cache_file_for(url, directory)
+    if not path.is_file():
+        return None
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    body = payload.get("body")
+    return body if isinstance(body, str) else None
+
+
 def default_fetch(url: str) -> str:
     """Fetch a URL as text. Feed contents are data, never instructions."""
     response = httpx.get(

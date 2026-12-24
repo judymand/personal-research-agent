@@ -9,13 +9,18 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+import httpx
+
 from .agents import evaluator, summarizer
 from .agents.collector import (
     FetchFn,
     collect,
     deduplicate,
+    default_cache_dir,
+    fetch_cached,
     load_max_items,
     load_window_hours,
+    read_cached_body,
 )
 from .agents.market_state import market_state
 from .agents.source_checker import check_source
@@ -57,6 +62,7 @@ def load_sample_items() -> list[Item]:
             title=e["title"],
             url=e["url"],
             summary=str(e.get("summary") or ""),
+            body=str(e.get("body") or e.get("summary") or ""),
         )
         for e in data["items"]
     ]
@@ -157,9 +163,60 @@ def weekly_market_state() -> Briefing:
     return market_state(TOPIC)
 
 
-def run_evaluation(briefing: Briefing, *, dry_run: bool = False) -> dict[str, float]:
-    return evaluator.evaluate(
+def attach_cached_source_texts(
+    briefing: Briefing,
+    *,
+    cache_dir: Path | None = None,
+    fetch_missing: bool = False,
+    fetch: FetchFn | None = None,
+) -> Briefing:
+    """Fill item.body from data/cache/, fetching the article page when asked."""
+    directory = cache_dir or default_cache_dir()
+    for item in briefing.items:
+        raw = read_cached_body(item.url, directory)
+        if not raw and fetch_missing and item.url:
+            try:
+                raw = fetch_cached(item.url, cache_dir=directory, fetch=fetch)
+            except (httpx.HTTPError, OSError, ValueError):
+                raw = None
+        if not raw:
+            raw = item.body or item.summary
+        item.body = raw or ""
+    return briefing
+
+
+def run_evaluation(
+    briefing: Briefing,
+    *,
+    dry_run: bool = False,
+    report_path: Path | None = None,
+    cache_dir: Path | None = None,
+    fetch_missing: bool = False,
+    fetch: FetchFn | None = None,
+) -> dict[str, float]:
+    attach_cached_source_texts(
+        briefing,
+        cache_dir=cache_dir,
+        fetch_missing=fetch_missing,
+        fetch=fetch,
+    )
+    result = evaluator.evaluate_with_report(
         briefing,
         reference=load_golden_reference(),
         dry_run=dry_run,
     )
+    if report_path is not None:
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(
+            json.dumps(
+                {
+                    **result["scores"],
+                    "statements": result["statements"],
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+    return result["scores"]
