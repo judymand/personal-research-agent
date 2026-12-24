@@ -18,11 +18,12 @@ from .agents.collector import (
     deduplicate,
     default_cache_dir,
     fetch_cached,
+    load_market_state_window_hours,
     load_max_items,
     load_window_hours,
     read_cached_body,
 )
-from .agents.market_state import market_state
+from .agents.market_state import collect_popularity_signals, market_state
 from .agents.source_checker import check_source
 from .models import Briefing, Item
 
@@ -124,15 +125,20 @@ def apply_source_policy(items: list[Item]) -> list[Item]:
 def collect_for_window(
     *,
     weekly: bool = False,
+    market_state_window: bool = False,
     now: datetime | None = None,
     cache_dir: Path | None = None,
     feeds: list[str] | None = None,
     fetch: FetchFn | None = None,
 ) -> list[Item]:
     """Collect items, then apply source tiers. Agents stay independent."""
+    if market_state_window:
+        hours = load_market_state_window_hours()
+    else:
+        hours = load_window_hours(weekly=weekly)
     items = collect(
-        window_hours=load_window_hours(weekly=weekly),
-        weekly=weekly,
+        window_hours=hours,
+        weekly=weekly or market_state_window,
         now=now,
         cache_dir=cache_dir,
         feeds=feeds,
@@ -158,9 +164,32 @@ def daily_briefing(
     )
 
 
-def weekly_market_state() -> Briefing:
-    """Sunday morning, regardless of news."""
-    return market_state(TOPIC)
+def weekly_market_state(
+    items: list[Item] | None = None,
+    *,
+    dry_run: bool = False,
+    now: datetime | None = None,
+    cache_dir: Path | None = None,
+    feeds: list[str] | None = None,
+    fetch: FetchFn | None = None,
+) -> Briefing:
+    """Sunday morning, regardless of news. Agents stay independent."""
+    if dry_run:
+        golden = load_golden_examples()
+        return market_state(TOPIC, dry_run=True, golden=golden)
+    collected = (
+        deduplicate(items)
+        if items is not None
+        else collect_for_window(
+            market_state_window=True,
+            now=now,
+            cache_dir=cache_dir,
+            feeds=feeds,
+            fetch=fetch,
+        )
+    )
+    signals = collect_popularity_signals(cache_dir=cache_dir, fetch=fetch)
+    return market_state(TOPIC, collected, signals, dry_run=False)
 
 
 def attach_cached_source_texts(

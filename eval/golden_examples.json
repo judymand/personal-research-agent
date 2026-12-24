@@ -39,5 +39,70 @@
         "citation_url": "https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/"
       }
     ]
+  },
+  "market_state": {
+    "kind": "market-state",
+    "signals": [
+      {
+        "name": "Stack Overflow Developer Survey 2026 — AI agent orchestration tools",
+        "kind": "survey",
+        "url": "https://survey.stackoverflow.co/2026/ai/data/ai-orch",
+        "summary": "Of 4,400 respondents, LangChain was used by 30.2%, OpenAI Agents SDK by 23.8%, and LangGraph by 18.8%."
+      },
+      {
+        "name": "langchain-ai/langgraph",
+        "kind": "github",
+        "url": "https://github.com/langchain-ai/langgraph",
+        "summary": "langchain-ai/langgraph has 46,738 GitHub stars (active).",
+        "stars": 46738
+      },
+      {
+        "name": "langgraph",
+        "kind": "downloads",
+        "url": "https://pypistats.org/packages/langgraph",
+        "summary": "langgraph had 64,261,539 PyPI downloads in the last month."
+      },
+      {
+        "name": "openai/openai-agents-python",
+        "kind": "github",
+        "url": "https://github.com/openai/openai-agents-python",
+        "summary": "openai/openai-agents-python has 31,530 GitHub stars (active).",
+        "stars": 31530
+      },
+      {
+        "name": "Building effective agents",
+        "kind": "guide",
+        "url": "https://www.anthropic.com/research/building-effective-agents",
+        "summary": "Anthropic recommends finding the simplest solution possible; agentic systems often trade latency and cost for better task performance."
+      },
+      {
+        "name": "LangChain State of Agent Engineering",
+        "kind": "report",
+        "url": "https://www.langchain.com/state-of-agent-engineering",
+        "summary": "LangChain's 2027 State of Agent Engineering report names security and compliance as the top blocker to production agents, cited by 33% of companies."
+      }
+    ],
+    "claims": [
+      {
+        "section": "most_used",
+        "text": "LangChain is the most-used agent orchestration tool in the Stack Overflow 2026 survey, at 30.2% of 4,400 respondents.",
+        "citation_url": "https://survey.stackoverflow.co/2026/ai/data/ai-orch"
+      },
+      {
+        "section": "standard",
+        "text": "LangGraph is the production runtime with 64,261,539 PyPI downloads in the last month.",
+        "citation_url": "https://pypistats.org/packages/langgraph"
+      },
+      {
+        "section": "when_not",
+        "text": "Anthropic recommends starting with the simplest solution; agentic systems often trade latency and cost for better task performance.",
+        "citation_url": "https://www.anthropic.com/research/building-effective-agents"
+      },
+      {
+        "section": "challenger",
+        "text": "OpenAI Agents SDK is the closest challenger in the Stack Overflow 2026 survey, at 23.8%.",
+        "citation_url": "https://survey.stackoverflow.co/2026/ai/data/ai-orch"
+      }
+    ]
   }
 }

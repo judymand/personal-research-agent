@@ -28,3 +28,30 @@ feeds:
   # RSS is on langchain.com.
   - url: "https://www.langchain.com/blog/rss.xml"
     tier: 1
+
+# Popularity signals for the Sunday market-state email.
+# Claims about what is most used or standard must cite GitHub, a survey,
+# a report, or download stats — never a single blog post.
+market_state:
+  github_repos:
+    - langchain-ai/langchain
+    - langchain-ai/langgraph
+    - openai/openai-agents-python
+    - crewAIInc/crewAI
+    - microsoft/autogen
+  pypi_packages:
+    - langgraph
+    - langchain
+    - openai-agents
+    - crewai
+  surveys:
+    - url: "https://survey.stackoverflow.co/2026/ai/data/ai-orch"
+      title: "Stack Overflow Developer Survey 2026 — AI agent orchestration tools"
+  reports:
+    - url: "https://www.langchain.com/state-of-agent-engineering"
+      title: "LangChain State of Agent Engineering"
+  guides:
+    - url: "https://www.anthropic.com/research/building-effective-agents"
+      title: "Building effective agents"
+    - url: "https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/"
+      title: "A practical guide to building agents"

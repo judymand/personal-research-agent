@@ -60,6 +60,12 @@ def load_window_hours(*, weekly: bool = False, topics_path: Path | None = None) 
     return int(topic.get("daily_window_hours", 24))
 
 
+def load_market_state_window_hours(topics_path: Path | None = None) -> int:
+    """Market-state looks back 30 days unless topics.yaml overrides it."""
+    topic = load_topic_config(topics_path)
+    return int(topic.get("market_state_window_hours", 720))
+
+
 def _as_utc(value: datetime) -> datetime:
     if value.tzinfo is None:
         return value.replace(tzinfo=UTC)

@@ -24,3 +24,5 @@ topic:
   # Market-state email: Sunday morning, regardless of news.
   market_state_weekday: sunday
   market_state_time: "08:00"
+  # Architecture: market-state looks at items from the last 30 days.
+  market_state_window_hours: 720

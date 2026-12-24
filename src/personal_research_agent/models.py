@@ -26,9 +26,21 @@ class Item:
 
 
 @dataclass
+class PopularitySignal:
+    """GitHub, survey, report, or download stats. Never a lone blog post."""
+
+    name: str
+    kind: str  # "github" | "survey" | "report" | "downloads" | "guide"
+    url: str
+    summary: str
+    stars: int | None = None
+
+
+@dataclass
 class Claim:
     text: str
     citation_url: str
+    section: str = ""
 
 
 @dataclass

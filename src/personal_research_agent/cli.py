@@ -57,7 +57,8 @@ def main(argv: list[str] | None = None) -> int:
             briefing = pipeline.daily_briefing()
         print(render(briefing), end="")
     elif args.command == "market-state":
-        print(render(pipeline.weekly_market_state()), end="")
+        briefing = pipeline.weekly_market_state(dry_run=args.dry_run)
+        print(render(briefing), end="")
     elif args.command == "evaluate":
         briefing = pipeline.daily_briefing(
             pipeline.load_sample_items(),
