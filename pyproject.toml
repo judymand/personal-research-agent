@@ -16,7 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 llm = ["langchain-anthropic>=0.3", "langgraph>=0.2"]
-eval = ["ragas>=0.2"]
+eval = ["ragas>=0.4"]
 
 [project.scripts]
 pra = "personal_research_agent.cli:main"

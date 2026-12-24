@@ -31,15 +31,19 @@ Topic (config/topics.yaml)
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+pip install -e ".[eval]"   # RAGAS extras for the full evaluate run
 cp .env.example .env   # set ANTHROPIC_API_KEY, LLM_MODEL, and email settings
 python -m personal_research_agent daily
 python -m personal_research_agent market-state
 python -m personal_research_agent evaluate
+python -m personal_research_agent evaluate --dry-run   # offline groundedness only
 ```
 
 No API key? The pipeline still runs in `--dry-run` mode with the
 sample items in `eval/golden_examples.json`, so the briefing logic,
-deduplication and evaluation can be reviewed without cost.
+deduplication and the offline groundedness check can be reviewed
+without cost. The full RAGAS run needs the `eval` extras and
+`ANTHROPIC_API_KEY`.
 
 ## Project layout
 

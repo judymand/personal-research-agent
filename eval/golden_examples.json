@@ -4,17 +4,20 @@
     {
       "id": "1",
       "title": "LangGraph: building stateful multi-agent applications",
-      "url": "https://langchain.dev/langgraph"
+      "url": "https://langchain.dev/langgraph",
+      "summary": "LangGraph is presented as a way to build stateful multi-agent applications."
     },
     {
       "id": "2",
       "title": "Anthropic: building effective agents",
-      "url": "https://www.anthropic.com/engineering/building-effective-agents"
+      "url": "https://www.anthropic.com/engineering/building-effective-agents",
+      "summary": "Anthropic published guidance on building effective agents."
     },
     {
       "id": "3",
       "title": "OpenAI: practical guide to building agents",
-      "url": "https://openai.com/index/practical-guide-to-building-agents/"
+      "url": "https://openai.com/index/practical-guide-to-building-agents/",
+      "summary": "OpenAI published a practical guide to building agents."
     }
   ],
   "briefing": {

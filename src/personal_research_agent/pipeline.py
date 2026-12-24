@@ -6,6 +6,7 @@ import json
 import re
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlparse
 
 from .agents import evaluator, summarizer
@@ -38,11 +39,34 @@ _STOPWORDS = {
 }
 
 
+def golden_examples_path() -> Path:
+    return Path(__file__).resolve().parents[2] / "eval" / "golden_examples.json"
+
+
+def load_golden_examples() -> dict[str, Any]:
+    """Golden items and reference briefing used by --dry-run and evaluate."""
+    return json.loads(golden_examples_path().read_text(encoding="utf-8"))
+
+
 def load_sample_items() -> list[Item]:
     """Sample items for --dry-run, from eval/golden_examples.json."""
-    path = Path(__file__).resolve().parents[2] / "eval" / "golden_examples.json"
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return [Item(id=e["id"], title=e["title"], url=e["url"]) for e in data["items"]]
+    data = load_golden_examples()
+    return [
+        Item(
+            id=e["id"],
+            title=e["title"],
+            url=e["url"],
+            summary=str(e.get("summary") or ""),
+        )
+        for e in data["items"]
+    ]
+
+
+def load_golden_reference() -> str:
+    """Reference answer for RAGAS context precision and recall."""
+    data = load_golden_examples()
+    claims = data.get("briefing", {}).get("claims") or []
+    return "\n".join(str(row["text"]) for row in claims if row.get("text"))
 
 
 def _host(url: str) -> str:
@@ -133,5 +157,9 @@ def weekly_market_state() -> Briefing:
     return market_state(TOPIC)
 
 
-def run_evaluation(briefing: Briefing) -> dict[str, float]:
-    return evaluator.evaluate(briefing)
+def run_evaluation(briefing: Briefing, *, dry_run: bool = False) -> dict[str, float]:
+    return evaluator.evaluate(
+        briefing,
+        reference=load_golden_reference(),
+        dry_run=dry_run,
+    )

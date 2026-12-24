@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
             pipeline.load_sample_items(),
             dry_run=True,
         )
-        print(json.dumps(pipeline.run_evaluation(briefing), indent=2))
+        print(json.dumps(pipeline.run_evaluation(briefing, dry_run=args.dry_run), indent=2))
     return 0
 
 
