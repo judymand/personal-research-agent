@@ -1,0 +1,26 @@
+# MVP topic — one topic only. See README.md for the locked decisions.
+topic:
+  id: llm-agents-in-production
+  name: "LLM agents in production"
+  description: >
+    Tool use, multi-agent systems, LangGraph, error handling,
+    cost and latency in production LLM agent systems.
+  keywords:
+    - "LLM agent"
+    - "LangGraph"
+    - "tool use"
+    - "multi-agent"
+    - "agentic"
+  exclude_keywords:
+    - "crypto"
+    - "dating"
+  # Daily briefing: only items from the last 24h. Weekly: last 7 days.
+  daily_window_hours: 24
+  weekly_window_hours: 168
+  # Relevance gate: send a briefing only if at least this many items pass.
+  min_items_for_briefing: 2
+  # Cost guard: never send more than this many items to the LLM per run.
+  max_items_to_summarize: 8
+  # Market-state email: Sunday morning, regardless of news.
+  market_state_weekday: sunday
+  market_state_time: "08:00"

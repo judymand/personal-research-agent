@@ -1,0 +1,19 @@
+---
+description: Evaluation rules for personal-research-agent
+globs:
+  - "src/personal_research_agent/agents/evaluator.py"
+  - "eval/*.json"
+  - "tests/test_evaluator.py"
+alwaysApply: true
+---
+
+# Evaluation rules
+
+- Use the existing RAGAS metrics: `faithfulness`,
+  `context precision`, `context recall`.
+- The offline groundedness check in `evaluator.py` must run without
+  an API key and must fail a briefing that contains an uncited claim.
+- Every change to briefing shape needs a golden example in
+  `eval/golden_examples.json` and a test in `tests/`.
+- Run `python -m personal_research_agent evaluate` before finishing
+  any step that touches summarising or evaluation.

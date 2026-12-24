@@ -1,0 +1,23 @@
+---
+description: Agent responsibilities for personal-research-agent
+globs:
+  - "src/personal_research_agent/agents/*.py"
+alwaysApply: true
+---
+
+# Agent rules
+
+- `source_checker`: assign a tier (1–3, see `config/sources.yaml`)
+  with a reason. Tier 3 needs a second independent source.
+- `collector`: fetch only inside the configured window
+  (24h daily, 7d weekly), deduplicate by URL, keep the newest item
+  when duplicates appear.
+- `summarizer`: keep only the essentials. One citation per claim.
+  If a claim has no source, drop the claim, do not invent one.
+- `evaluator`: score with RAGAS `faithfulness` and
+  `context precision / recall`. Do not invent a custom score and
+  present it as a standard metric.
+- `market_state`: answer what is most used today, what the de-facto
+  standard is, when it does not fit, and who is challenging it.
+  Base popularity claims on GitHub trends, surveys, or reports —
+  never on a single blog post.

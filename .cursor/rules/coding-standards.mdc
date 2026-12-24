@@ -1,0 +1,17 @@
+---
+description: Coding standards for personal-research-agent
+globs:
+  - "src/**/*.py"
+  - "tests/**/*.py"
+alwaysApply: true
+---
+
+# Coding standards
+
+- Python 3.12, type hints on public functions, `ruff` clean.
+- No secrets in code or in git. Keys only via environment variables.
+- Small, testable functions. No agent calls another agent directly.
+- Every new behaviour needs a test in `tests/`.
+- If a step needs a paid API, add a `--dry-run` path that works
+  without it, using `eval/golden_examples.json`.
+- Commit in small steps, one prompt per commit.

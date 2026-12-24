@@ -1,0 +1,25 @@
+# Source tiers. Tier 1 is trusted by default; tier 3 needs a second
+# independent source before a claim from it can enter a briefing.
+# The SourceChecker agent applies these rules — see agents/source_checker.py
+tiers:
+  tier1:
+    - "arxiv.org"
+    - "langchain.dev"
+    - "openai.com"
+    - "anthropic.com"
+    - "googleblog.com"
+  tier2:
+    - "engineering blogs of known companies"
+    - "github.com (official repos and releases)"
+  tier3:
+    - "general tech news"
+    - "social posts"
+    - "unknown blogs"
+
+# RSS / feeds used by the collector in the MVP. Add a feed only with
+# a tier and a reason in a comment.
+feeds:
+  - url: "https://arxiv.org/rss/cs.AI"
+    tier: 1
+  - url: "https://blog.langchain.dev/rss/"
+    tier: 1
