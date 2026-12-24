@@ -5,6 +5,7 @@ tiers:
   tier1:
     - "arxiv.org"
     - "langchain.dev"
+    - "langchain.com"
     - "openai.com"
     - "anthropic.com"
     - "googleblog.com"
@@ -19,7 +20,11 @@ tiers:
 # RSS / feeds used by the collector in the MVP. Add a feed only with
 # a tier and a reason in a comment.
 feeds:
-  - url: "https://arxiv.org/rss/cs.AI"
+  # rss.arxiv.org is the live cs.AI feed; arxiv.org/rss/cs.AI currently
+  # returns an empty channel.
+  - url: "https://rss.arxiv.org/rss/cs.AI"
     tier: 1
-  - url: "https://blog.langchain.dev/rss/"
+  # blog.langchain.dev/rss/ now redirects to the HTML blog; the live
+  # RSS is on langchain.com.
+  - url: "https://www.langchain.com/blog/rss.xml"
     tier: 1

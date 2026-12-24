@@ -7,7 +7,13 @@ from urllib.parse import urlparse
 from ..models import Source
 
 # Tier 1 is trusted by default; tier 3 needs a second independent source.
-TIER_1_DOMAINS = {"arxiv.org", "langchain.dev", "openai.com", "anthropic.com"}
+TIER_1_DOMAINS = {
+    "arxiv.org",
+    "langchain.dev",
+    "langchain.com",
+    "openai.com",
+    "anthropic.com",
+}
 
 
 def check_source(url: str, title: str = "") -> Source:

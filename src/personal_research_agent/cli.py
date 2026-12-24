@@ -19,8 +19,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "daily":
-        items = pipeline.load_sample_items() if args.dry_run else []
-        print(render(pipeline.daily_briefing(items)), end="")
+        if args.dry_run:
+            briefing = pipeline.daily_briefing(pipeline.load_sample_items())
+        else:
+            briefing = pipeline.daily_briefing()
+        print(render(briefing), end="")
     elif args.command == "market-state":
         print(render(pipeline.weekly_market_state()), end="")
     elif args.command == "evaluate":
