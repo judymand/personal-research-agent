@@ -31,7 +31,7 @@ Topic (config/topics.yaml)
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # set OPENAI_API_KEY and email settings
+cp .env.example .env   # set ANTHROPIC_API_KEY, LLM_MODEL, and email settings
 python -m personal_research_agent daily
 python -m personal_research_agent market-state
 python -m personal_research_agent evaluate

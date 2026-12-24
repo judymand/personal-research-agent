@@ -9,7 +9,13 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from .agents import evaluator, summarizer
-from .agents.collector import FetchFn, collect, deduplicate, load_window_hours
+from .agents.collector import (
+    FetchFn,
+    collect,
+    deduplicate,
+    load_max_items,
+    load_window_hours,
+)
 from .agents.market_state import market_state
 from .agents.source_checker import check_source
 from .models import Briefing, Item
@@ -105,12 +111,21 @@ def collect_for_window(
     return apply_source_policy(items)
 
 
-def daily_briefing(items: list[Item] | None = None) -> Briefing:
+def daily_briefing(
+    items: list[Item] | None = None,
+    *,
+    dry_run: bool = False,
+) -> Briefing:
     """Daily run: briefing only when enough relevant items pass."""
     collected = deduplicate(items) if items is not None else collect_for_window()
     if len(collected) < MIN_ITEMS_FOR_BRIEFING:
         return summarizer.no_news_briefing(TOPIC)
-    return summarizer.summarize(TOPIC, collected)
+    return summarizer.summarize(
+        TOPIC,
+        collected,
+        max_items=load_max_items(),
+        dry_run=dry_run,
+    )
 
 
 def weekly_market_state() -> Briefing:

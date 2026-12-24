@@ -4,13 +4,36 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+from pathlib import Path
 
 from . import pipeline
 from .briefing import render
 
 
+def project_root() -> Path:
+    return Path(__file__).resolve().parents[2]
+
+
+def load_dotenv(path: Path | None = None) -> None:
+    """Load KEY=VALUE pairs from .env without overriding the process environment."""
+    env_path = path or (project_root() / ".env")
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if not key or key in os.environ:
+            continue
+        os.environ[key] = value.strip().strip("'").strip('"')
+
+
 def main(argv: list[str] | None = None) -> int:
+    load_dotenv()
     parser = argparse.ArgumentParser(prog="personal-research-agent")
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("daily", "market-state", "evaluate"):
@@ -20,14 +43,20 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "daily":
         if args.dry_run:
-            briefing = pipeline.daily_briefing(pipeline.load_sample_items())
+            briefing = pipeline.daily_briefing(
+                pipeline.load_sample_items(),
+                dry_run=True,
+            )
         else:
             briefing = pipeline.daily_briefing()
         print(render(briefing), end="")
     elif args.command == "market-state":
         print(render(pipeline.weekly_market_state()), end="")
     elif args.command == "evaluate":
-        briefing = pipeline.daily_briefing(pipeline.load_sample_items())
+        briefing = pipeline.daily_briefing(
+            pipeline.load_sample_items(),
+            dry_run=True,
+        )
         print(json.dumps(pipeline.run_evaluation(briefing), indent=2))
     return 0
 

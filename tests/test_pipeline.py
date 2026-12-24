@@ -249,13 +249,17 @@ def test_quiet_day_is_no_news_not_invented():
 
 
 def test_summarize_cites_every_claim():
-    briefing = summarize("LLM agents in production", [_item(1), _item(2)])
+    briefing = summarize(
+        "LLM agents in production",
+        [_item(1), _item(2)],
+        dry_run=True,
+    )
     assert briefing.claims
     assert groundedness(briefing) == 1.0
 
 
 def test_uncited_claim_fails_groundedness():
-    briefing = summarize("LLM agents in production", [_item(1)])
+    briefing = summarize("LLM agents in production", [_item(1)], dry_run=True)
     briefing.claims.append(Claim(text="invented", citation_url="https://example.com/999"))
     assert groundedness(briefing) < 1.0
 

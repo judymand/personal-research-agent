@@ -1,1 +1,37 @@
-{"items":[{"id":"1","title":"LangGraph: building stateful multi-agent applications","url":"https://langchain.dev/langgraph"},{"id":"2","title":"Anthropic: building effective agents","url":"https://www.anthropic.com/engineering/building-effective-agents"},{"id":"3","title":"OpenAI: practical guide to building agents","url":"https://openai.com/index/practical-guide-to-building-agents/"}],"topic":"LLM agents in production"}
+{
+  "topic": "LLM agents in production",
+  "items": [
+    {
+      "id": "1",
+      "title": "LangGraph: building stateful multi-agent applications",
+      "url": "https://langchain.dev/langgraph"
+    },
+    {
+      "id": "2",
+      "title": "Anthropic: building effective agents",
+      "url": "https://www.anthropic.com/engineering/building-effective-agents"
+    },
+    {
+      "id": "3",
+      "title": "OpenAI: practical guide to building agents",
+      "url": "https://openai.com/index/practical-guide-to-building-agents/"
+    }
+  ],
+  "briefing": {
+    "kind": "daily",
+    "claims": [
+      {
+        "text": "LangGraph is presented as a way to build stateful multi-agent applications.",
+        "citation_url": "https://langchain.dev/langgraph"
+      },
+      {
+        "text": "Anthropic published guidance on building effective agents.",
+        "citation_url": "https://www.anthropic.com/engineering/building-effective-agents"
+      },
+      {
+        "text": "OpenAI published a practical guide to building agents.",
+        "citation_url": "https://openai.com/index/practical-guide-to-building-agents/"
+      }
+    ]
+  }
+}
