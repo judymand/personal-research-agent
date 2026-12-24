@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -25,6 +25,15 @@ from .agents.collector import (
 )
 from .agents.market_state import collect_popularity_signals, market_state
 from .agents.source_checker import check_source
+from .mailer import (
+    SendFn,
+    build_message,
+    format_dry_run_email,
+    log_blocked,
+    log_dry_run,
+    log_sent,
+    send_smtp,
+)
 from .models import Briefing, Item
 
 TOPIC = "LLM agents in production"
@@ -249,3 +258,148 @@ def run_evaluation(
             encoding="utf-8",
         )
     return result["scores"]
+
+
+def evaluation_passed(scores: dict[str, float]) -> bool:
+    """A briefing may be sent only when faithfulness checks pass."""
+    offline_ok = float(scores.get("faithfulness_offline", 0.0)) >= 1.0
+    faithfulness = scores.get("faithfulness")
+    ragas_ok = faithfulness is None or float(faithfulness) >= 1.0
+    return offline_ok and ragas_ok
+
+
+def is_sunday(now: datetime | None = None) -> bool:
+    """Market-state email goes out on Sunday, regardless of news."""
+    current = now or datetime.now(UTC)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=UTC)
+    return current.astimezone(UTC).weekday() == 6
+
+
+def _run_date(now: datetime | None) -> str:
+    current = now or datetime.now(UTC)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=UTC)
+    return current.astimezone(UTC).date().isoformat()
+
+
+def deliver_briefing(
+    briefing: Briefing,
+    *,
+    dry_run: bool = False,
+    now: datetime | None = None,
+    send: SendFn | None = None,
+    cache_dir: Path | None = None,
+    fetch_missing: bool | None = None,
+) -> dict[str, Any]:
+    """Evaluate, then send or print. Failed evaluation blocks sending."""
+    date = _run_date(now)
+    item_count = len(briefing.items)
+    scores = run_evaluation(
+        briefing,
+        dry_run=dry_run,
+        cache_dir=cache_dir,
+        fetch_missing=(not dry_run) if fetch_missing is None else fetch_missing,
+    )
+    result: dict[str, Any] = {
+        "kind": briefing.kind,
+        "date": date,
+        "item_count": item_count,
+        "scores": scores,
+        "sent": False,
+        "blocked": False,
+        "dry_run": dry_run,
+        "briefing": briefing,
+    }
+    if not evaluation_passed(scores):
+        log_blocked(
+            kind=briefing.kind,
+            date=date,
+            item_count=item_count,
+            reason="evaluation_failed",
+        )
+        result["blocked"] = True
+        return result
+    if dry_run:
+        print(format_dry_run_email(briefing), end="")
+        log_dry_run(kind=briefing.kind, date=date, item_count=item_count)
+        return result
+    message = build_message(briefing)
+    (send or send_smtp)(message)
+    log_sent(kind=briefing.kind, date=date, item_count=item_count)
+    result["sent"] = True
+    return result
+
+
+def run_daily(
+    items: list[Item] | None = None,
+    *,
+    dry_run: bool = False,
+    now: datetime | None = None,
+    send: SendFn | None = None,
+    cache_dir: Path | None = None,
+    fetch_missing: bool | None = None,
+) -> list[dict[str, Any]]:
+    """Daily check: briefing or quiet-day email. Sunday also sends market-state."""
+    collected = items
+    if dry_run and collected is None:
+        collected = load_sample_items()
+    briefing = daily_briefing(collected, dry_run=dry_run)
+    results = [
+        deliver_briefing(
+            briefing,
+            dry_run=dry_run,
+            now=now,
+            send=send,
+            cache_dir=cache_dir,
+            fetch_missing=fetch_missing,
+        )
+    ]
+    if is_sunday(now):
+        results.append(
+            run_market_state(
+                dry_run=dry_run,
+                now=now,
+                send=send,
+                cache_dir=cache_dir,
+                fetch_missing=fetch_missing,
+            )
+        )
+    return results
+
+
+def run_market_state(
+    items: list[Item] | None = None,
+    *,
+    dry_run: bool = False,
+    now: datetime | None = None,
+    send: SendFn | None = None,
+    cache_dir: Path | None = None,
+    fetch_missing: bool | None = None,
+) -> dict[str, Any]:
+    """Build and deliver the weekly market-state email."""
+    briefing = weekly_market_state(
+        items,
+        dry_run=dry_run,
+        now=now,
+        cache_dir=cache_dir,
+    )
+    return deliver_briefing(
+        briefing,
+        dry_run=dry_run,
+        now=now,
+        send=send,
+        cache_dir=cache_dir,
+        fetch_missing=fetch_missing,
+    )
+
+
+def market_state_email_for_sunday(
+    *,
+    now: datetime,
+    dry_run: bool = True,
+) -> Briefing | None:
+    """Build the Sunday market-state email. Other weekdays return None."""
+    if not is_sunday(now):
+        return None
+    return weekly_market_state(dry_run=dry_run, now=now)

@@ -34,7 +34,9 @@ pip install -r requirements.txt
 pip install -e ".[eval]"   # RAGAS extras for the full evaluate run
 cp .env.example .env   # set ANTHROPIC_API_KEY, LLM_MODEL, and email settings
 python -m personal_research_agent daily
+python -m personal_research_agent daily --dry-run
 python -m personal_research_agent market-state
+python -m personal_research_agent market-state --dry-run
 python -m personal_research_agent evaluate
 python -m personal_research_agent evaluate --dry-run   # offline groundedness only
 python -m personal_research_agent evaluate --report out/eval-report.json
@@ -43,8 +45,10 @@ python -m personal_research_agent evaluate --report out/eval-report.json
 No API key? The pipeline still runs in `--dry-run` mode with the
 sample items in `eval/golden_examples.json`, so the briefing logic,
 deduplication and the offline groundedness check can be reviewed
-without cost. The full RAGAS run needs the `eval` extras and
-`ANTHROPIC_API_KEY`.
+without cost. `--dry-run` prints the email and does not send it, and
+needs neither an API key nor SMTP credentials. The full RAGAS run
+needs the `eval` extras and `ANTHROPIC_API_KEY`. Live sending uses
+the SMTP settings in `.env`.
 
 ## Project layout
 

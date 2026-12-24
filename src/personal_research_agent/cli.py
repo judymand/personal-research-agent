@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import sys
 from pathlib import Path
 
 from . import pipeline
-from .briefing import render
 
 
 def project_root() -> Path:
@@ -34,6 +34,7 @@ def load_dotenv(path: Path | None = None) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     load_dotenv()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     parser = argparse.ArgumentParser(prog="personal-research-agent")
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("daily", "market-state", "evaluate"):
@@ -48,17 +49,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "daily":
-        if args.dry_run:
-            briefing = pipeline.daily_briefing(
-                pipeline.load_sample_items(),
-                dry_run=True,
-            )
-        else:
-            briefing = pipeline.daily_briefing()
-        print(render(briefing), end="")
+        results = pipeline.run_daily(dry_run=args.dry_run)
+        if any(row["blocked"] for row in results):
+            return 1
     elif args.command == "market-state":
-        briefing = pipeline.weekly_market_state(dry_run=args.dry_run)
-        print(render(briefing), end="")
+        result = pipeline.run_market_state(dry_run=args.dry_run)
+        if result["blocked"]:
+            return 1
     elif args.command == "evaluate":
         briefing = pipeline.daily_briefing(
             pipeline.load_sample_items(),
