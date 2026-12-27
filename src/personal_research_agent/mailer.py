@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import os
 import smtplib
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from email.message import EmailMessage
 
@@ -120,12 +120,34 @@ def log_dry_run(*, kind: str, date: str, item_count: int) -> None:
     logger.info("dry-run kind=%s date=%s item_count=%s sent=false", kind, date, item_count)
 
 
-def log_blocked(*, kind: str, date: str, item_count: int, reason: str) -> None:
+_SCORE_LOG_ORDER = (
+    "faithfulness",
+    "faithfulness_offline",
+    "context_precision",
+    "context_recall",
+)
+
+
+def log_blocked(
+    *,
+    kind: str,
+    date: str,
+    item_count: int,
+    reason: str,
+    scores: Mapping[str, float] | None = None,
+    report: str | None = None,
+) -> None:
     """Log that sending was blocked. No email body, no secrets."""
-    logger.info(
-        "blocked kind=%s date=%s item_count=%s reason=%s",
-        kind,
-        date,
-        item_count,
-        reason,
-    )
+    parts = [
+        f"blocked kind={kind}",
+        f"date={date}",
+        f"item_count={item_count}",
+        f"reason={reason}",
+    ]
+    if scores:
+        for name in _SCORE_LOG_ORDER:
+            if name in scores:
+                parts.append(f"{name}={scores[name]}")
+    if report:
+        parts.append(f"report={report}")
+    logger.info(" ".join(parts))

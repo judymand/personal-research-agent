@@ -54,8 +54,20 @@ _STOPWORDS = {
 }
 
 
+def project_root() -> Path:
+    return Path(__file__).resolve().parents[2]
+
+
 def golden_examples_path() -> Path:
-    return Path(__file__).resolve().parents[2] / "eval" / "golden_examples.json"
+    return project_root() / "eval" / "golden_examples.json"
+
+
+MARKET_STATE_EVAL_REPORT = "out/market-state-eval-report.json"
+
+
+def market_state_eval_report_path() -> Path:
+    """Where a market-state evaluation report is written for diagnosis."""
+    return project_root() / MARKET_STATE_EVAL_REPORT
 
 
 def load_golden_examples() -> dict[str, Any]:
@@ -291,6 +303,7 @@ def deliver_briefing(
     send: SendFn | None = None,
     cache_dir: Path | None = None,
     fetch_missing: bool | None = None,
+    report_path: Path | None = None,
 ) -> dict[str, Any]:
     """Evaluate, then send or print. Failed evaluation blocks sending."""
     date = _run_date(now)
@@ -298,6 +311,7 @@ def deliver_briefing(
     scores = run_evaluation(
         briefing,
         dry_run=dry_run,
+        report_path=report_path,
         cache_dir=cache_dir,
         fetch_missing=(not dry_run) if fetch_missing is None else fetch_missing,
     )
@@ -311,12 +325,17 @@ def deliver_briefing(
         "dry_run": dry_run,
         "briefing": briefing,
     }
+    if report_path is not None:
+        result["report_path"] = str(report_path)
     if not evaluation_passed(scores):
+        market_state_blocked = briefing.kind == "market-state"
         log_blocked(
             kind=briefing.kind,
             date=date,
             item_count=item_count,
             reason="evaluation_failed",
+            scores=scores if market_state_blocked else None,
+            report=MARKET_STATE_EVAL_REPORT if market_state_blocked else None,
         )
         result["blocked"] = True
         return result
@@ -391,6 +410,7 @@ def run_market_state(
         send=send,
         cache_dir=cache_dir,
         fetch_missing=fetch_missing,
+        report_path=market_state_eval_report_path(),
     )
 
 

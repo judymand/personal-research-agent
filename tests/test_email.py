@@ -1,10 +1,13 @@
+import json
 from datetime import UTC, datetime
 from email.message import EmailMessage
+from pathlib import Path
 
 from personal_research_agent.cli import main
 from personal_research_agent.mailer import send_smtp
 from personal_research_agent.models import Briefing, Claim, Item
 from personal_research_agent.pipeline import (
+    MARKET_STATE_EVAL_REPORT,
     daily_briefing,
     deliver_briefing,
     load_sample_items,
@@ -165,6 +168,59 @@ def test_sunday_quiet_day_still_builds_market_state(monkeypatch):
     assert [row["kind"] for row in results] == ["no-news", "market-state"]
     assert "No relevant news found" in sent[0].get_content()
     assert results[1]["briefing"].kind == "market-state"
+
+
+def test_failed_market_state_evaluation_writes_report_and_does_not_send(
+    caplog, monkeypatch, tmp_path: Path
+):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    sent, fake_send = _record_sends()
+    briefing = market_state_email_for_sunday(now=SUNDAY, dry_run=True)
+    assert briefing is not None
+    invented = "Invented market-state claim with no source."
+    briefing.claims.append(
+        Claim(text=invented, citation_url="https://example.com/invented")
+    )
+    briefing.body = "\n".join(
+        f"- {claim.text} [{claim.citation_url}]" for claim in briefing.claims
+    )
+    report_path = tmp_path / "market-state-eval-report.json"
+    monkeypatch.setattr(
+        "personal_research_agent.pipeline.weekly_market_state",
+        lambda *args, **kwargs: briefing,
+    )
+    monkeypatch.setattr(
+        "personal_research_agent.pipeline.market_state_eval_report_path",
+        lambda: report_path,
+    )
+
+    with caplog.at_level("INFO"):
+        result = run_market_state(
+            dry_run=False,
+            now=SUNDAY,
+            send=fake_send,
+            fetch_missing=False,
+        )
+
+    assert result["blocked"] is True
+    assert result["sent"] is False
+    assert sent == []
+    assert report_path.is_file()
+    payload = json.loads(report_path.read_text(encoding="utf-8"))
+    assert payload["faithfulness_offline"] < 1.0
+    match = [row for row in payload["statements"] if row["statement"] == invented]
+    assert match
+    assert match[0]["supported"] is False
+    assert match[0]["reason"]
+    assert "source_text" in match[0]
+    for row in payload["statements"]:
+        assert set(row) >= {"statement", "supported", "reason", "source_text"}
+    assert "blocked" in caplog.text
+    assert "kind=market-state" in caplog.text
+    assert "evaluation_failed" in caplog.text
+    assert "faithfulness_offline=" in caplog.text
+    assert f"report={MARKET_STATE_EVAL_REPORT}" in caplog.text
+    assert invented not in caplog.text
 
 
 def test_live_market_state_command_sends_after_evaluation(monkeypatch):
