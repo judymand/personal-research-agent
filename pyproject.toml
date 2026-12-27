@@ -21,8 +21,12 @@ eval = ["ragas>=0.4"]
 [project.scripts]
 pra = "personal_research_agent.cli:main"
 
+[tool.setuptools]
+package-dir = {"" = "src"}
+
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["personal_research_agent*"]
 
 [tool.ruff]
 line-length = 100

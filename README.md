@@ -28,10 +28,10 @@ Topic (config/topics.yaml)
 ## Quickstart
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
+python -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
-pip install -e ".[eval]"   # RAGAS extras for the full evaluate run
+pip install -e ".[llm,eval]"   # editable install; llm + RAGAS extras
 cp .env.example .env   # set ANTHROPIC_API_KEY, LLM_MODEL, and email settings
 python -m personal_research_agent daily
 python -m personal_research_agent daily --dry-run
@@ -41,6 +41,11 @@ python -m personal_research_agent evaluate
 python -m personal_research_agent evaluate --dry-run   # offline groundedness only
 python -m personal_research_agent evaluate --report out/eval-report.json
 ```
+
+Create the virtualenv as `venv`. This checkout sits on an iCloud-synced
+Desktop, where macOS sets the hidden flag on dotted folders such as
+`.venv`. Python 3.12 skips hidden `.pth` files, and the editable
+install uses that `.pth` file to put `src` on `sys.path`.
 
 No API key? The pipeline still runs in `--dry-run` mode with the
 sample items in `eval/golden_examples.json`, so the briefing logic,
