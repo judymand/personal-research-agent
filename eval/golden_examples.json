@@ -90,8 +90,18 @@
       },
       {
         "section": "standard",
-        "text": "LangGraph is the production runtime with 64,261,539 PyPI downloads in the last month.",
+        "text": "LangChain leads the Stack Overflow 2026 survey at 30.2%.",
+        "citation_url": "https://survey.stackoverflow.co/2026/ai/data/ai-orch"
+      },
+      {
+        "section": "standard",
+        "text": "langgraph had 64,261,539 PyPI downloads in the last month.",
         "citation_url": "https://pypistats.org/packages/langgraph"
+      },
+      {
+        "section": "standard",
+        "text": "No fetched source calls LangChain a de-facto standard for LLM agents in production.",
+        "citation_url": "https://survey.stackoverflow.co/2026/ai/data/ai-orch"
       },
       {
         "section": "when_not",

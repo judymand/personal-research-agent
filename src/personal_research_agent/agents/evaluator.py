@@ -29,6 +29,15 @@ _BLOCK_RE = re.compile(
 )
 _TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
+_STANDARD_JUDGMENT_RE = re.compile(
+    r"de[- ]facto standard|closest thing to a (?:de[- ]facto )?standard|"
+    r"industry standard|production standard",
+    re.IGNORECASE,
+)
+_ABSENCE_NOTE_RE = re.compile(
+    r"no (?:fetched )?source calls .+\ba de[- ]facto standard\b",
+    re.IGNORECASE,
+)
 
 
 def llm_model() -> str:
@@ -36,12 +45,38 @@ def llm_model() -> str:
     return os.environ.get("LLM_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
 
 
+def _asserts_standard_judgment(text: str) -> bool:
+    if _ABSENCE_NOTE_RE.search(text or ""):
+        return False
+    return bool(_STANDARD_JUDGMENT_RE.search(text or ""))
+
+
+def _source_supports_standard_judgment(item: Item | None) -> bool:
+    if item is None:
+        return False
+    return bool(_STANDARD_JUDGMENT_RE.search(item_source_text(item)))
+
+
+def claim_is_grounded(claim_text: str, citation_url: str, briefing: Briefing) -> bool:
+    """Citation must be collected. Market-state standard judgments need source support."""
+    by_url = {item.url: item for item in briefing.items}
+    item = by_url.get(citation_url)
+    if item is None:
+        return False
+    if briefing.kind == "market-state" and _asserts_standard_judgment(claim_text):
+        return _source_supports_standard_judgment(item)
+    return True
+
+
 def groundedness(briefing: Briefing) -> float:
     """Fraction of claims whose citation is one of the collected items."""
     if not briefing.claims:
         return 1.0 if briefing.kind == "no-news" else 0.0
-    urls = {item.url for item in briefing.items}
-    ok = sum(1 for claim in briefing.claims if claim.citation_url in urls)
+    ok = sum(
+        1
+        for claim in briefing.claims
+        if claim_is_grounded(claim.text, claim.citation_url, briefing)
+    )
     return ok / len(briefing.claims)
 
 
@@ -122,16 +157,22 @@ def offline_statements(briefing: Briefing) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for claim in briefing.claims:
         item = by_url.get(claim.citation_url)
-        supported = item is not None
+        cited = item is not None
+        supported = cited and claim_is_grounded(claim.text, claim.citation_url, briefing)
+        if not cited:
+            reason = "The claim is uncited or cites a source that was not collected."
+        elif not supported:
+            reason = (
+                "The claim calls a tool a de-facto standard, but the cited "
+                "source does not say so."
+            )
+        else:
+            reason = "The claim cites a collected source."
         rows.append(
             {
                 "statement": claim.text,
                 "supported": supported,
-                "reason": (
-                    "The claim cites a collected source."
-                    if supported
-                    else "The claim is uncited or cites a source that was not collected."
-                ),
+                "reason": reason,
                 "source_text": item_source_text(item) if item is not None else "",
             }
         )

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from datetime import UTC, datetime
 from pathlib import Path
@@ -23,7 +24,11 @@ from .agents.collector import (
     load_window_hours,
     read_cached_body,
 )
-from .agents.market_state import collect_popularity_signals, market_state
+from .agents.market_state import (
+    collect_popularity_signals,
+    market_evidence_items,
+    market_state,
+)
 from .agents.source_checker import check_source
 from .mailer import (
     SendFn,
@@ -95,6 +100,28 @@ def load_golden_reference() -> str:
     data = load_golden_examples()
     claims = data.get("briefing", {}).get("claims") or []
     return "\n".join(str(row["text"]) for row in claims if row.get("text"))
+
+
+def briefing_for_evaluation(briefing: Briefing) -> Briefing:
+    """Market-state RAGAS context is market evidence, not daily news."""
+    if briefing.kind != "market-state":
+        return briefing
+    cited = {claim.citation_url for claim in briefing.claims if claim.citation_url}
+    items = market_evidence_items(briefing.items, cited_urls=cited)
+    return Briefing(
+        topic=briefing.topic,
+        kind=briefing.kind,
+        items=items,
+        claims=list(briefing.claims),
+        body=briefing.body,
+    )
+
+
+def evaluation_reference(briefing: Briefing) -> str:
+    """Daily RAGAS uses the golden briefing. Market-state uses its own claims."""
+    if briefing.kind == "market-state":
+        return "\n".join(claim.text for claim in briefing.claims if claim.text)
+    return load_golden_reference()
 
 
 def _host(url: str) -> str:
@@ -244,15 +271,16 @@ def run_evaluation(
     fetch_missing: bool = False,
     fetch: FetchFn | None = None,
 ) -> dict[str, float]:
+    evaluated = briefing_for_evaluation(briefing)
     attach_cached_source_texts(
-        briefing,
+        evaluated,
         cache_dir=cache_dir,
         fetch_missing=fetch_missing,
         fetch=fetch,
     )
     result = evaluator.evaluate_with_report(
-        briefing,
-        reference=load_golden_reference(),
+        evaluated,
+        reference=evaluation_reference(evaluated),
         dry_run=dry_run,
     )
     if report_path is not None:
@@ -272,12 +300,20 @@ def run_evaluation(
     return result["scores"]
 
 
+def _score_passes(value: float) -> bool:
+    """RAGAS pass mark is 1.0. Near-1 averages still count as a full pass."""
+    number = float(value)
+    return number >= 1.0 or math.isclose(number, 1.0, rel_tol=0.0, abs_tol=1e-9)
+
+
 def evaluation_passed(scores: dict[str, float]) -> bool:
-    """A briefing may be sent only when faithfulness checks pass."""
-    offline_ok = float(scores.get("faithfulness_offline", 0.0)) >= 1.0
-    faithfulness = scores.get("faithfulness")
-    ragas_ok = faithfulness is None or float(faithfulness) >= 1.0
-    return offline_ok and ragas_ok
+    """Send only when faithfulness, precision, and recall all pass."""
+    if not _score_passes(float(scores.get("faithfulness_offline", 0.0))):
+        return False
+    for name in ("faithfulness", "context_precision", "context_recall"):
+        if name in scores and not _score_passes(float(scores[name])):
+            return False
+    return True
 
 
 def is_sunday(now: datetime | None = None) -> bool:

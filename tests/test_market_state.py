@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from personal_research_agent.agents.evaluator import groundedness
+from personal_research_agent.agents.evaluator import evaluate, groundedness, ragas_sample
 from personal_research_agent.agents.market_state import (
     collect_popularity_signals,
     extractive_market_state,
@@ -14,8 +14,13 @@ from personal_research_agent.agents.market_state import (
 )
 from personal_research_agent.briefing import render
 from personal_research_agent.cli import main
-from personal_research_agent.models import Claim, Item, PopularitySignal
-from personal_research_agent.pipeline import load_golden_examples, weekly_market_state
+from personal_research_agent.models import Briefing, Claim, Item, PopularitySignal
+from personal_research_agent.pipeline import (
+    briefing_for_evaluation,
+    evaluation_passed,
+    load_golden_examples,
+    weekly_market_state,
+)
 
 GOLDEN_PATH = Path(__file__).resolve().parents[1] / "eval" / "golden_examples.json"
 TOPIC = "LLM agents in production"
@@ -300,3 +305,135 @@ def test_missing_api_key_blocks_live_market_state(monkeypatch):
         assert "ANTHROPIC_API_KEY" in str(exc)
     else:
         raise AssertionError("live market-state must require ANTHROPIC_API_KEY")
+
+
+def test_live_market_state_does_not_invent_a_de_facto_standard():
+    signals = _signals()
+
+    def fake_complete(_prompt: str) -> str:
+        return json.dumps(
+            {
+                "sections": [
+                    {
+                        "id": "most_used",
+                        "text": "LangChain leads the Stack Overflow 2026 survey.",
+                        "citation_url": signals[0].url,
+                    },
+                    {
+                        "id": "standard",
+                        "text": (
+                            "LangChain is the closest thing to a de-facto "
+                            "standard for LLM agents in production."
+                        ),
+                        "citation_url": signals[0].url,
+                    },
+                    {
+                        "id": "when_not",
+                        "text": "Start with the simplest solution.",
+                        "citation_url": signals[4].url,
+                    },
+                    {
+                        "id": "challenger",
+                        "text": "OpenAI Agents SDK is the closest challenger.",
+                        "citation_url": signals[0].url,
+                    },
+                ]
+            }
+        )
+
+    briefing = market_state(TOPIC, signals=signals, complete=fake_complete)
+    assert "closest thing to a de-facto standard" not in briefing.body
+    assert "LangChain leads the Stack Overflow 2026 survey at 30.2%." in briefing.body
+    assert "64,261,539" in briefing.body
+    assert (
+        "No fetched source calls LangChain a de-facto standard "
+        "for LLM agents in production."
+    ) in briefing.body
+    assert groundedness(briefing) == 1.0
+
+
+def test_market_state_evaluation_context_contains_only_market_evidence():
+    survey = _signals()[0]
+    downloads = _signals()[2]
+    news = Item(
+        id="arxiv",
+        title="A daily arXiv note on agents",
+        url="https://arxiv.org/abs/9999.0001",
+        summary="Daily news about an agent paper.",
+        body="Daily news about an agent paper.",
+    )
+    briefing = Briefing(
+        topic=TOPIC,
+        kind="market-state",
+        items=[
+            news,
+            Item(
+                id=survey.url,
+                title=survey.name,
+                url=survey.url,
+                summary=survey.summary,
+                body=survey.summary,
+            ),
+            Item(
+                id=downloads.url,
+                title=downloads.name,
+                url=downloads.url,
+                summary=downloads.summary,
+                body=downloads.summary,
+            ),
+        ],
+        claims=[
+            Claim(text=survey.summary, citation_url=survey.url, section="most_used"),
+            Claim(text=downloads.summary, citation_url=downloads.url, section="standard"),
+        ],
+        body=f"{survey.summary} [{survey.url}]\n{downloads.summary} [{downloads.url}]",
+    )
+    evaluated = briefing_for_evaluation(briefing)
+    urls = {item.url for item in evaluated.items}
+    assert news.url not in urls
+    assert urls <= {survey.url, downloads.url}
+    sample = ragas_sample(evaluated)
+    joined = "\n".join(sample["retrieved_contexts"])
+    assert news.url not in joined
+    assert "arxiv.org" not in joined
+    assert survey.url in joined
+    assert downloads.url in joined
+
+
+def test_unsupported_de_facto_standard_claim_fails_market_state_evaluation():
+    survey = _signals()[0]
+    claim = "LangChain is the closest thing to a de-facto standard for LLM agents in production."
+    briefing = Briefing(
+        topic=TOPIC,
+        kind="market-state",
+        items=[
+            Item(
+                id=survey.url,
+                title=survey.name,
+                url=survey.url,
+                summary=survey.summary,
+                body=survey.summary,
+            )
+        ],
+        claims=[Claim(text=claim, citation_url=survey.url, section="standard")],
+        body=f"{claim} [{survey.url}]",
+    )
+    scores = evaluate(briefing, dry_run=True)
+    assert scores["faithfulness_offline"] < 1.0
+    assert evaluation_passed(scores) is False
+
+
+def test_send_gate_requires_precision_and_recall():
+    passing = {
+        "faithfulness_offline": 1.0,
+        "faithfulness": 1.0,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+    }
+    assert evaluation_passed(passing) is True
+    blocked = dict(passing)
+    blocked["context_precision"] = 0.16
+    assert evaluation_passed(blocked) is False
+    blocked = dict(passing)
+    blocked["faithfulness"] = 0.91
+    assert evaluation_passed(blocked) is False
